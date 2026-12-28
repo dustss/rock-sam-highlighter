@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>攀岩工具箱——攀石线路高亮  攀石小助手</title>
+  <link rel="preload" as="image" href="/api/demo_image/demo1_before_process.webp" type="image/webp">
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #17212f;
+      --muted: #5c6b7c;
+      --line: #d9e1ea;
+      --brand: #1f6feb;
+      --brand-soft: #e9f1ff;
+      --ok: #067647;
+      --err: #b42318;
+      --shadow: 0 10px 30px rgba(15, 33, 60, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    .page {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px 18px 30px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 12px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .hero-top {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 30;
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid #d9e1ea;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(15, 33, 60, 0.12);
+      backdrop-filter: blur(2px);
+    }
+
+    .lang-btn {
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .tutorial-stage {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #f2f4f7;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tutorial-stage img {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: min(70vh, 760px);
+      object-fit: contain;
+      display: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .tutorial-empty {
+      color: #667085;
+      font-size: 13px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .uploader-card h2 {
+      margin: 0;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    .uploader-sub {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .uploader-grid {
+      margin-top: 12px;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .drop-zone {
+      border: 2px dashed #b6c2d2;
+      border-radius: 12px;
+      min-height: 128px;
+      padding: 16px;
+      background: #f8fbff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+      text-align: center;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--brand);
+      background: #eef5ff;
+    }
+
+    .drop-zone strong { font-size: 17px; }
+
+    .drop-zone span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .drop-zone .fake-btn {
+      margin-top: 4px;
+      border-radius: 9px;
+      padding: 7px 12px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 13px;
+      border: 1px solid var(--brand);
+    }
+
+    #upload-input { display: none; }
+
+    .actions {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .image-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    button {
+      border: 1px solid #cfd4dc;
+      background: #fff;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { background: #f5f7fb; }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.active {
+      border-color: #185dc2;
+      background: var(--brand-soft);
+      color: #0b3f93;
+      font-weight: 600;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      background: #e9edf4;
+      border-radius: 999px;
+      overflow: hidden;
+      height: 10px;
+      border: 1px solid #dbe1ea;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #2a7fff, #57b3ff);
+      transition: width 0.2s ease;
+    }
+
+    .progress-text {
+      min-width: 120px;
+      font-size: 12px;
+      color: #344054;
+      text-align: right;
+    }
+
+    .status-pills {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .pill {
+      border-radius: 999px;
+      border: 1px solid #d7dce4;
+      background: #f8fafc;
+      color: #475467;
+      font-size: 12px;
+      padding: 5px 10px;
+      user-select: none;
+    }
+
+    .pill.active {
+      border-color: #9bc2ff;
+      background: #eaf2ff;
+      color: #0b3f93;
+    }
+
+    .workbench {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .panel h3 {
+      margin: 0;
+      font-size: 15px;
+      color: #344054;
+    }
+
+    .panel-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      margin-top: 8px;
+      border: 1px solid #d0d5dd;
+      border-radius: 12px;
+      min-height: 360px;
+      background: #f9fafb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    .canvas-wrap.busy { cursor: progress; }
+
+    .canvas-wrap img {
+      max-width: 100%;
+      max-height: 72vh;
+      display: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .placeholder {
+      color: #667085;
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+      line-height: 1.5;
+    }
+
+    .marker {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: 2px solid #00d4ff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.32);
+      pointer-events: none;
+      display: none;
+      z-index: 4;
+    }
+
+    .marker.negative {
+      border-color: #ef4444;
+      border-radius: 0;
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    .spinner-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    .spinner-mask.show { display: flex; }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid #d0d5dd;
+      border-top-color: var(--brand);
+      animation: spin 0.95s linear infinite;
+    }
+
+    .log-card details summary {
+      cursor: pointer;
+      user-select: none;
+      color: #344054;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .contact-card {
+      color: #344054;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .contact-title {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .contact-row {
+      margin-top: 8px;
+    }
+
+    .contact-row a {
+      color: var(--brand);
+      text-decoration: none;
+    }
+
+    .contact-row a:hover {
+      text-decoration: underline;
+    }
+
+    #status {
+      margin-top: 10px;
+      border: 1px solid #e4e7ec;
+      border-radius: 10px;
+      padding: 8px 10px;
+      max-height: 150px;
+      overflow: auto;
+      background: #fff;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #344054;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    #status .ok { color: var(--ok); }
+    #status .err { color: var(--err); }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 1060px) {
+      .uploader-grid,
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .actions { grid-template-columns: 1fr 1fr; }
+      .canvas-wrap { min-height: 320px; }
+    }
+
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 20px; }
+      .actions { grid-template-columns: 1fr; }
+      .image-actions { justify-content: stretch; }
+      .image-actions button { width: 100%; }
+      .progress-text { min-width: 90px; }
+      .hero-top {
+        top: 10px;
+        right: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="card hero">
+      <div class="hero-top">
+        <button id="lang-zh-btn" class="lang-btn active" type="button">中文</button>
+        <button id="lang-en-btn" class="lang-btn" type="button">EN</button>
+      </div>
+      <h1 id="title-main">攀岩工具箱——攀石线路高亮  攀石小助手</h1>
+      <div class="tutorial-stage">
+        <img id="tutorial-image" alt="教学演示">
+        <div class="tutorial-empty" id="tutorial-empty">正在加载演示图片...</div>
+      </div>
+    </header>
+
+    <section class="card uploader-card">
+      <h2 id="uploader-title">上传并开始处理</h2>
+      <div class="uploader-sub" id="info">拖拽图片到下方区域，或点击选择文件后自动上传与后台准备。</div>
+      <div class="uploader-grid">
+        <label class="drop-zone" id="drop-zone" for="upload-input">
+          <strong id="drop-title">拖拽图片到这里</strong>
+          <span id="drop-sub">支持 JPG / PNG / WEBP / BMP。选中后会立即显示预览并自动上传，减少等待感。</span>
+          <span class="fake-btn" id="drop-btn">选择图片</span>
+        </label>
+      </div>
+
+      <input id="upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp">
+
+      <div class="progress-wrap" id="upload-progress-wrap">
+        <div class="progress-track"><div class="progress-bar" id="upload-progress-bar"></div></div>
+        <div class="progress-text" id="upload-progress-text">处理中...</div>
+      </div>
+
+      <div class="status-pills">
+        <span class="pill" id="pill-upload">上传中</span>
+        <span class="pill" id="pill-prepare">后台准备中</span>
+        <span class="pill" id="pill-ready">可点击处理</span>
+        <span class="pill" id="pill-process">点击处理中</span>
+      </div>
+    </section>
+
+    <section class="card workbench">
+      <div class="image-actions">
+        <button id="mode-positive-btn" class="active">正点模式</button>
+        <button id="mode-negative-btn">负点模式（删除）</button>
+        <button id="reset-btn">重置高亮</button>
+        <button id="save-btn">下载处理结果</button>
+      </div>
+      <div class="panel">
+        <h3 id="orig-title">原图（点击选择岩点）</h3>
+        <div class="panel-sub" id="orig-sub">首次点击若尚在准备，会自动等待并继续执行，无需重复点击。</div>
+        <div class="canvas-wrap" id="orig-wrap">
+          <div class="placeholder" id="orig-placeholder">上传后可直接点击岩点</div>
+          <img id="orig-img" alt="原图">
+          <div class="marker" id="orig-marker"></div>
+          <div class="spinner-mask" id="orig-spinner"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 id="result-title">处理结果（累计高亮）</h3>
+        <div class="panel-sub" id="result-sub">正点新增/切换高亮，负点用于删除误连通区域。</div>
+        <div class="canvas-wrap" id="result-wrap">
+          <div class="placeholder" id="result-placeholder">处理结果会显示在这里</div>
+          <img id="result-img" alt="处理结果">
+          <div class="marker" id="result-marker"></div>
+          <div class="spinner-mask" id="result-spinner"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card log-card">
+      <details open>
+        <summary id="log-summary">运行日志（可折叠）</summary>
+        <div id="status">就绪。</div>
+      </details>
+    </section>
+
+    <section class="card contact-card"><a href="https://github.com/dustss/rock-sam-highlighter">GitHub · Rock SAM</a></section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const i18n = {
+      zh: {
+        pageTitle: "攀岩工具箱——攀石线路高亮  攀石小助手",
+        langZh: "中文",
+        langEn: "EN",
+        tutorialLoading: "正在加载演示图片...",
+        uploadStartTitle: "上传并开始处理",
+        uploadInfo: "拖拽图片到下方区域，或点击选择文件后自动上传与后台准备。",
+        dropTitle: "拖拽图片到这里",
+        dropSub: "支持 JPG / PNG / WEBP / BMP。选中后会立即显示预览并自动上传，减少等待感。",
+        pickImage: "选择图片",
+        processing: "处理中...",
+        pillUpload: "上传中",
+        pillPrepare: "后台准备中",
+        pillReady: "可点击处理",
+        pillProcess: "点击处理中",
+        modePositive: "正点模式",
+        modeNegative: "负点模式（删除）",
+        reset: "重置高亮",
+        download: "下载处理结果",
+        origTitle: "原图（点击选择岩点）",
+        origSub: "首次点击若尚在准备，会自动等待并继续执行，无需重复点击。",
+        origPlaceholder: "上传后可直接点击岩点",
+        resultTitle: "处理结果（累计高亮）",
+        resultSub: "正点新增/切换高亮，负点用于删除误连通区域。",
+        resultPlaceholder: "处理结果会显示在这里",
+        logSummary: "运行日志（可折叠）",
+        statusReady: "就绪。",
+        contactTitle: "作者联系方式",
+        contactEmailLabel: "邮箱：",
+        contactWechatLabel: "微信：",
+        uploadInProgress: "正在上传...",
+        uploadingPercent: "正在上传 {{pct}}%",
+        uploadNetworkError: "网络异常，上传失败",
+        compressEncodeError: "图片压缩失败：无法编码",
+        compressReadError: "图片压缩失败：无法读取图片",
+        compressNoCanvas: "图片压缩失败：浏览器不支持 canvas",
+        compressNoResult: "图片压缩失败：未生成有效内容",
+        currentImageStart: "当前图片：{{name}}，请点击岩点开始高亮。",
+        prepareFailed: "预处理失败：{{error}}",
+        preparingPrefix: "后台准备中",
+        clickQueuedPreparingPrefix: "点击排队中，后台准备",
+        prepareDoneLog: "后台 prepare 完成：{{name}}",
+        uploadDoneReadyClick: "上传完成，图片尺寸 {{width}}×{{height}}，现在可以直接点击。",
+        prepareDone: "准备完成",
+        prepareFailedLog: "后台 prepare 失败：{{error}}",
+        negativeModeTip: "负点模式：点击高亮中的误连通区域进行删除。",
+        currentImageContinue: "当前图片：{{name}}，请继续点击岩点。",
+        pickImageFirst: "请选择图片后开始点击岩点。",
+        clickRequestFail: "点击请求未成功",
+        firstClickPreparing: "首次点击正在后台准备，已记住这次点击，完成后会自动处理。",
+        stillPreparingRetry: "图片仍在准备中，请稍后重试。",
+        prepareDoneStartClick: "准备完成，开始处理点击...",
+        selectedCountInfo: "当前高亮 {{count}} 个岩点。",
+        clickNotStable: "点击({{x}}, {{y}})未命中稳定岩点，请更靠中心。",
+        addedOk: "新增高亮成功，当前 {{count}} 个岩点。",
+        removedOk: "取消高亮成功，当前 {{count}} 个岩点。",
+        erasedOk: "负点删除成功，当前 {{count}} 个岩点。",
+        negativeMiss: "负点未命中可删除区域，请换个位置再试。",
+        clickFailed: "点击失败：{{error}}",
+        clickQueued: "上一笔点击正在处理，当前点击已自动排队。",
+        uploadFirstErr: "请先上传图片并等待上传完成。",
+        imageSelectedUploading: "图片已选择，正在上传...",
+        startUploadLog: "开始上传：{{name}}",
+        largeImageCompressing: "图片较大，正在本地压缩后上传...",
+        largeImageCompressingProgress: "图片较大，正在本地压缩...",
+        imageOver500Log: "图片超过 500KB，开始本地压缩：{{size}}KB",
+        compressDoneLog: "压缩完成：{{from}}KB -> {{to}}KB",
+        uploadPrepareDoneInfo: "上传与准备已完成：{{width}}×{{height}}。",
+        uploadPrepareDone: "上传与准备完成",
+        uploadPreparedLog: "上传成功并完成 prepare ({{sec}}s)：{{name}}",
+        uploadPrepareInProgressInfo: "上传成功，后台准备中：{{width}}×{{height}}。你可以先观察教学演示。",
+        uploadDonePreparing: "上传完成，后台准备中...",
+        uploadPreparingLog: "上传成功，后台 prepare 中 ({{sec}}s)：{{name}}",
+        prepareErrorLog: "后台 prepare 异常：{{error}}",
+        uploadFailedInfo: "上传失败，请重试。",
+        uploadFailedLog: "上传失败：{{error}}",
+        uploadImageFirst: "请先上传图片。",
+        resetFailed: "重置失败：{{error}}",
+        resetDoneInfo: "已重置高亮，可继续点击。",
+        resetDoneLog: "已重置当前图片高亮。",
+        noResultToDownload: "当前没有可下载的处理结果。",
+        downloadedLog: "已下载：{{filename}}",
+        noTutorialFound: "未找到教学图片，请检查云端示例图片目录。",
+        tutorialLoopReady: "教学演示已按本地图片自动循环播放。",
+        tutorialLoadFailed: "教学加载失败：{{error}}",
+        homeReadyLog: "首页已就绪：可先看教学，再上传图片点击岩点。",
+      },
+      en: {
+        pageTitle: "Climbing Toolkit - Route Highlight Assistant",
+        langZh: "中文",
+        langEn: "EN",
+        tutorialLoading: "Loading demo images...",
+        uploadStartTitle: "Upload and Start",
+        uploadInfo: "Drag an image below, or click to choose one. It will preview and upload automatically.",
+        dropTitle: "Drop image here",
+        dropSub: "Supports JPG / PNG / WEBP / BMP. Preview and upload start immediately after selection.",
+        pickImage: "Choose Image",
+        processing: "Processing...",
+        pillUpload: "Uploading",
+        pillPrepare: "Preparing",
+        pillReady: "Ready to click",
+        pillProcess: "Processing click",
+        modePositive: "Positive mode",
+        modeNegative: "Negative mode (erase)",
+        reset: "Reset highlights",
+        download: "Download result",
+        origTitle: "Original (click holds)",
+        origSub: "If backend prep is not ready on first click, it will wait and continue automatically.",
+        origPlaceholder: "Upload an image and click holds",
+        resultTitle: "Result (accumulated highlights)",
+        resultSub: "Positive adds/toggles highlights; negative removes mistaken connected areas.",
+        resultPlaceholder: "Result will be shown here",
+        logSummary: "Runtime logs (collapsible)",
+        statusReady: "Ready.",
+        contactTitle: "Author Contact",
+        contactEmailLabel: "Email: ",
+        contactWechatLabel: "WeChat: ",
+        uploadInProgress: "Uploading...",
+        uploadingPercent: "Uploading {{pct}}%",
+        uploadNetworkError: "Network error: upload failed",
+        compressEncodeError: "Compression failed: cannot encode image",
+        compressReadError: "Compression failed: cannot read image",
+        compressNoCanvas: "Compression failed: canvas is not supported",
+        compressNoResult: "Compression failed: no valid output generated",
+        currentImageStart: "Current image: {{name}}. Click a hold to start highlighting.",
+        prepareFailed: "Preprocess failed: {{error}}",
+        preparingPrefix: "Preparing",
+        clickQueuedPreparingPrefix: "Click queued, preparing",
+        prepareDoneLog: "Background prepare finished: {{name}}",
+        uploadDoneReadyClick: "Upload complete. Image size: {{width}}x{{height}}. You can click now.",
+        prepareDone: "Preparation complete",
+        prepareFailedLog: "Background prepare failed: {{error}}",
+        negativeModeTip: "Negative mode: click mistaken connected highlighted areas to erase.",
+        currentImageContinue: "Current image: {{name}}. Keep clicking holds.",
+        pickImageFirst: "Please choose an image first.",
+        clickRequestFail: "Click request failed",
+        firstClickPreparing: "First click is waiting for backend prepare. It is queued and will run automatically.",
+        stillPreparingRetry: "Image is still preparing. Please try again shortly.",
+        prepareDoneStartClick: "Preparation complete, processing click...",
+        selectedCountInfo: "{{count}} holds highlighted.",
+        clickNotStable: "Click ({{x}}, {{y}}) did not hit a stable hold. Try closer to the center.",
+        addedOk: "Highlight added. Total {{count}} holds.",
+        removedOk: "Highlight removed. Total {{count}} holds.",
+        erasedOk: "Negative erase succeeded. Total {{count}} holds.",
+        negativeMiss: "Negative click did not hit an erasable area. Try another position.",
+        clickFailed: "Click failed: {{error}}",
+        clickQueued: "Previous click is still processing. Current click has been queued.",
+        uploadFirstErr: "Please upload an image and wait until upload finishes.",
+        imageSelectedUploading: "Image selected, uploading...",
+        startUploadLog: "Start uploading: {{name}}",
+        largeImageCompressing: "Large image detected, compressing locally before upload...",
+        largeImageCompressingProgress: "Large image detected, compressing...",
+        imageOver500Log: "Image is over 500KB, start local compression: {{size}}KB",
+        compressDoneLog: "Compression finished: {{from}}KB -> {{to}}KB",
+        uploadPrepareDoneInfo: "Upload and prepare done: {{width}}x{{height}}.",
+        uploadPrepareDone: "Upload and prepare complete",
+        uploadPreparedLog: "Upload succeeded and prepare done ({{sec}}s): {{name}}",
+        uploadPrepareInProgressInfo: "Upload succeeded, preparing: {{width}}x{{height}}. You can watch the tutorial first.",
+        uploadDonePreparing: "Upload complete, preparing...",
+        uploadPreparingLog: "Upload succeeded, preparing in background ({{sec}}s): {{name}}",
+        prepareErrorLog: "Background prepare error: {{error}}",
+        uploadFailedInfo: "Upload failed, please retry.",
+        uploadFailedLog: "Upload failed: {{error}}",
+        uploadImageFirst: "Please upload an image first.",
+        resetFailed: "Reset failed: {{error}}",
+        resetDoneInfo: "Highlights reset. You can keep clicking.",
+        resetDoneLog: "Highlights reset for current image.",
+        noResultToDownload: "No processed result available to download.",
+        downloadedLog: "Downloaded: {{filename}}",
+        noTutorialFound: "No tutorial images found. Please check the cloud demo image folder.",
+        tutorialLoopReady: "Tutorial is now auto-looping in sequence.",
+        tutorialLoadFailed: "Failed to load tutorial: {{error}}",
+        homeReadyLog: "Home is ready: view tutorial first, then upload and click holds.",
+      },
+    };
+    const state = {
+      current: null,
+      prepared: new Set(),
+      preparing: new Set(),
+      origByName: {},
+      lastClick: null,
+      clickMode: "positive",
+      currentOverlayUrl: null,
+      currentOverlayIsObjectUrl: false,
+      pendingClick: false,
+      queuedClick: null,
+      localPreviewUrl: null,
+      tutorialFrames: [],
+      tutorialIndex: 0,
+      tutorialTimer: null,
+      lang: "zh",
+    };
+
+    const flow = {
+      upload: false,
+      prepare: false,
+      ready: false,
+      process: false,
+    };
+    const CLIENT_MAX_UPLOAD_BYTES = 500 * 1024;
+    const CLIENT_MAX_UPLOAD_SIDE = 960;
+    const CLIENT_MIN_COMPRESS_QUALITY = 0.45;
+
+    function t(key, vars = {}) {
+      const current = i18n[state.lang] || i18n.zh;
+      const fallback = i18n.zh[key] || key;
+      const raw = current[key] || fallback;
+      return raw.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] ?? ""));
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang === "en" ? "en" : "zh";
+      localStorage.setItem("rocksam_lang", state.lang);
+      document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
+      $("lang-zh-btn").classList.toggle("active", state.lang === "zh");
+      $("lang-en-btn").classList.toggle("active", state.lang === "en");
+      applyStaticTexts();
+      if (!$("status").childElementCount) {
+        $("status").textContent = t("statusReady");
+      }
+    }
+
+    function applyStaticTexts() {
+      document.title = t("pageTitle");
+      $("title-main").textContent = t("pageTitle");
+      $("lang-zh-btn").textContent = t("langZh");
+      $("lang-en-btn").textContent = t("langEn");
+      if ($("tutorial-empty").style.display !== "none") {
+        $("tutorial-empty").textContent = t("tutorialLoading");
+      }
+      $("uploader-title").textContent = t("uploadStartTitle");
+      if (!flow.upload && !flow.prepare && !flow.ready && !flow.process && !state.current) {
+        $("info").textContent = t("uploadInfo");
+      }
+      $("drop-title").textContent = t("dropTitle");
+      $("drop-sub").textContent = t("dropSub");
+      $("drop-btn").textContent = t("pickImage");
+      if (!$("upload-progress-text").textContent.trim()) {
+        $("upload-progress-text").textContent = t("processing");
+      }
+      $("pill-upload").textContent = t("pillUpload");
+      $("pill-prepare").textContent = t("pillPrepare");
+      $("pill-ready").textContent = t("pillReady");
+      $("pill-process").textContent = t("pillProcess");
+      $("mode-positive-btn").textContent = t("modePositive");
+      $("mode-negative-btn").textContent = t("modeNegative");
+      $("reset-btn").textContent = t("reset");
+      $("save-btn").textContent = t("download");
+      $("orig-title").textContent = t("origTitle");
+      $("orig-sub").textContent = t("origSub");
+      $("orig-placeholder").textContent = t("origPlaceholder");
+      $("result-title").textContent = t("resultTitle");
+      $("result-sub").textContent = t("resultSub");
+      $("result-placeholder").textContent = t("resultPlaceholder");
+      $("log-summary").textContent = t("logSummary");
+
+
+
+    }
+
+    function log(msg, kind) {
+      const ts = new Date().toLocaleTimeString();
+      const cls = kind ? ` class="${kind}"` : "";
+      $("status").innerHTML += `<div${cls}>[${ts}] ${msg}</div>`;
+      const el = $("status");
+      while (el.childElementCount > 220) el.firstChild.remove();
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setInfo(text) {
+      $("info").textContent = text;
+    }
+
+    function updateFlow(patch) {
+      Object.assign(flow, patch);
+      $("pill-upload").classList.toggle("active", flow.upload);
+      $("pill-prepare").classList.toggle("active", flow.prepare);
+      $("pill-ready").classList.toggle("active", flow.ready);
+      $("pill-process").classList.toggle("active", flow.process);
+    }
+
+    function showProgress(percent, text) {
+      $("upload-progress-wrap").style.display = "flex";
+      $("upload-progress-bar").style.width = `${Math.max(0, Math.min(100, percent))}%`;
+      $("upload-progress-text").textContent = text;
+    }
+
+    function hideProgress() {
+      $("upload-progress-wrap").style.display = "none";
+      $("upload-progress-bar").style.width = "0%";
+      $("upload-progress-text").textContent = "";
+    }
+
+    function setBusy(v) {
+      ["orig", "result"].forEach((side) => {
+        $(`${side}-wrap`).classList.toggle("busy", v);
+        $(`${side}-spinner`).classList.toggle("show", v);
+      });
+    }
+
+    async function api(path, opts) {
+      const r = await fetch(path, opts);
+      if (!r.ok) {
+        let msg = `${r.status} ${r.statusText}`;
+        try {
+          const j = await r.json();
+          if (j.detail) msg = j.detail;
+        } catch {}
+        const err = new Error(msg);
+        err.status = r.status;
+        throw err;
+      }
+      return r.json();
+    }
+
+    function uploadWithProgress(file) {
+      return new Promise((resolve, reject) => {
+        const fd = new FormData();
+        fd.append("file", file);
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/upload");
+        xhr.responseType = "json";
+
+        xhr.upload.onprogress = (ev) => {
+          if (!ev.lengthComputable) {
+            showProgress(18, t("uploadInProgress"));
+            return;
+          }
+          const pct = Math.max(1, Math.round((ev.loaded / ev.total) * 100));
+          showProgress(Math.min(92, pct), t("uploadingPercent", { pct }));
+        };
+
+        xhr.onerror = () => reject(new Error(t("uploadNetworkError")));
+
+        xhr.onload = () => {
+          const body =
+            xhr.response && typeof xhr.response === "object"
+              ? xhr.response
+              : (() => {
+                  try {
+                    return JSON.parse(xhr.responseText || "{}");
+                  } catch {
+                    return {};
+                  }
+                })();
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(body);
+            return;
+          }
+          const msg = body.detail || `${xhr.status} ${xhr.statusText}`;
+          const err = new Error(msg);
+          err.status = xhr.status;
+          reject(err);
+        };
+
+        xhr.send(fd);
+      });
+    }
+
+    function canvasToBlob(canvas, mimeType, quality) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error(t("compressEncodeError")));
+            return;
+          }
+          resolve(blob);
+        }, mimeType, quality);
+      });
+    }
+
+    function extensionFromType(mimeType, fallbackName) {
+      const base = (fallbackName || "upload").replace(/\.[^.]+$/, "");
+      if (mimeType === "image/webp") return `${base}.webp`;
+      if (mimeType === "image/png") return `${base}.png`;
+      return `${base}.jpg`;
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error(t("compressReadError")));
+        };
+        img.src = url;
+      });
+    }
+
+    async function compressImageIfNeeded(
+      file,
+      maxBytes = CLIENT_MAX_UPLOAD_BYTES,
+      maxSide = CLIENT_MAX_UPLOAD_SIDE
+    ) {
+      if (!file) {
+        return { file, compressed: false, originalSize: file ? file.size : 0, finalSize: file ? file.size : 0 };
+      }
+
+      const src = await loadImageFromFile(file);
+      const longestSide = Math.max(src.naturalWidth, src.naturalHeight);
+      const needsResize = longestSide > maxSide;
+      if (file.size <= maxBytes && !needsResize) {
+        return { file, compressed: false, originalSize: file.size, finalSize: file.size };
+      }
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error(t("compressNoCanvas"));
+
+      let scale = needsResize ? maxSide / longestSide : 1.0;
+      let quality = 0.9;
+      let mimeType = file.type === "image/png" ? "image/png" : "image/jpeg";
+      let bestBlob = null;
+      let bestType = mimeType;
+
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const width = Math.max(1, Math.round(src.naturalWidth * scale));
+        const height = Math.max(1, Math.round(src.naturalHeight * scale));
+        canvas.width = width;
+        canvas.height = height;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(src, 0, 0, width, height);
+
+        const blob = await canvasToBlob(
+          canvas,
+          mimeType,
+          mimeType === "image/png" ? undefined : quality
+        );
+        if (!bestBlob || blob.size < bestBlob.size) {
+          bestBlob = blob;
+          bestType = mimeType;
+        }
+        if (blob.size <= maxBytes) {
+          const filename = extensionFromType(mimeType, file.name);
+          return {
+            file: new File([blob], filename, { type: mimeType }),
+            compressed: true,
+            originalSize: file.size,
+            finalSize: blob.size,
+          };
+        }
+
+        if (mimeType === "image/png" && attempt >= 1) {
+          mimeType = "image/jpeg";
+          quality = 0.86;
+        } else {
+          quality = Math.max(CLIENT_MIN_COMPRESS_QUALITY, quality - 0.08);
+        }
+        if (attempt % 2 === 1) {
+          scale *= 0.85;
+        }
+      }
+
+      if (!bestBlob) throw new Error(t("compressNoResult"));
+      const fallbackName = extensionFromType(bestType, file.name);
+      return {
+        file: new File([bestBlob], fallbackName, { type: bestType }),
+        compressed: true,
+        originalSize: file.size,
+        finalSize: bestBlob.size,
+      };
+    }
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function releaseLocalPreview() {
+      if (state.localPreviewUrl) {
+        URL.revokeObjectURL(state.localPreviewUrl);
+        state.localPreviewUrl = null;
+      }
+    }
+
+    function releaseCurrentOverlay() {
+      if (state.currentOverlayUrl && state.currentOverlayIsObjectUrl) {
+        URL.revokeObjectURL(state.currentOverlayUrl);
+      }
+      state.currentOverlayUrl = null;
+      state.currentOverlayIsObjectUrl = false;
+    }
+
+    function showPreview(file) {
+      releaseLocalPreview();
+      releaseCurrentOverlay();
+      state.localPreviewUrl = URL.createObjectURL(file);
+      $("orig-img").src = state.localPreviewUrl;
+      $("result-img").src = state.localPreviewUrl;
+      $("orig-img").style.display = "block";
+      $("result-img").style.display = "block";
+      document.querySelectorAll(".placeholder").forEach((el) => (el.style.display = "none"));
+      state.current = null;
+      state.lastClick = null;
+      updateMarker();
+    }
+
+    function useImage(name) {
+      releaseCurrentOverlay();
+      state.current = name;
+      state.lastClick = null;
+      const base = `/api/image/${encodeURIComponent(name)}?t=${Date.now()}`;
+      state.origByName[name] = base;
+      $("orig-img").src = base;
+      $("result-img").src = base;
+      $("orig-img").style.display = "block";
+      $("result-img").style.display = "block";
+      document.querySelectorAll(".placeholder").forEach((el) => (el.style.display = "none"));
+      $("orig-marker").style.display = "none";
+      $("result-marker").style.display = "none";
+      setInfo(t("currentImageStart", { name }));
+      releaseLocalPreview();
+      log(t("currentImageStart", { name }));
+    }
+
+    async function fetchPrepareStatus(name) {
+      const s = await api(`/api/prepare_status/${encodeURIComponent(name)}`);
+      if (s.prepared) {
+        state.prepared.add(name);
+        state.preparing.delete(name);
+      } else if (s.preparing) {
+        state.prepared.delete(name);
+        state.preparing.add(name);
+      }
+      return s;
+    }
+
+    async function waitUntilPrepared(name, timeoutMs = 18000, onProgress) {
+      if (state.prepared.has(name)) return true;
+      const started = performance.now();
+      while (timeoutMs <= 0 || performance.now() - started < timeoutMs) {
+        const s = await fetchPrepareStatus(name);
+        if (s.error) throw new Error(t("prepareFailed", { error: s.error }));
+        if (s.prepared) return true;
+        const elapsed = performance.now() - started;
+        if (onProgress) onProgress(elapsed, timeoutMs);
+        await sleep(elapsed > 30000 ? 750 : 180);
+      }
+      return false;
+    }
+
+    function prepareProgressTick(elapsed, timeoutMs, prefix = t("preparingPrefix")) {
+      const progressWindow = timeoutMs > 0 ? timeoutMs : 26000;
+      const ratio = Math.min(0.97, 0.7 + elapsed / progressWindow * 0.27);
+      const pct = Math.round(ratio * 100);
+      showProgress(pct, `${prefix} ${pct}%`);
+    }
+
+    async function monitorPrepare(name, width, height) {
+      try {
+        const ok = await waitUntilPrepared(name, 0, (elapsed, timeoutMs) =>
+          prepareProgressTick(elapsed, timeoutMs)
+        );
+        if (!ok) return;
+        log(t("prepareDoneLog", { name }), "ok");
+        if (state.current === name) {
+          updateFlow({ upload: false, prepare: false, ready: true });
+          setInfo(t("uploadDoneReadyClick", { width, height }));
+          showProgress(100, t("prepareDone"));
+          setTimeout(hideProgress, 450);
+        }
+      } catch (e) {
+        updateFlow({ prepare: false });
+        log(t("prepareFailedLog", { error: e.message }), "err");
+      }
+    }
+
+    function imgCoordsFromEvent(wrap, ev) {
+      const img = wrap.querySelector("img");
+      if (!img || !img.naturalWidth || img.style.display === "none") return null;
+      const rect = img.getBoundingClientRect();
+      const dx = ev.clientX - rect.left;
+      const dy = ev.clientY - rect.top;
+      if (dx < 0 || dy < 0 || dx > rect.width || dy > rect.height) return null;
+      return {
+        x: Math.round(dx * img.naturalWidth / rect.width),
+        y: Math.round(dy * img.naturalHeight / rect.height),
+      };
+    }
+
+    function updateMarker() {
+      if (!state.lastClick) {
+        $("orig-marker").style.display = "none";
+        $("result-marker").style.display = "none";
+        return;
+      }
+
+      for (const side of ["orig", "result"]) {
+        const wrap = $(`${side}-wrap`);
+        const img = $(`${side}-img`);
+        const marker = $(`${side}-marker`);
+        if (!img.naturalWidth) {
+          marker.style.display = "none";
+          continue;
+        }
+        const wrapRect = wrap.getBoundingClientRect();
+        const imgRect = img.getBoundingClientRect();
+        const offsetX = imgRect.left - wrapRect.left;
+        const offsetY = imgRect.top - wrapRect.top;
+        const dx = state.lastClick.x * imgRect.width / img.naturalWidth;
+        const dy = state.lastClick.y * imgRect.height / img.naturalHeight;
+        marker.style.left = `${offsetX + dx}px`;
+        marker.style.top = `${offsetY + dy}px`;
+        marker.classList.toggle("negative", state.clickMode === "negative");
+        marker.style.display = "block";
+      }
+    }
+
+    function waitForImageReady(img) {
+      if (img.complete && img.naturalWidth) return Promise.resolve();
+      if (img.decode) {
+        return img.decode().catch(() => {});
+      }
+      return new Promise((resolve) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", resolve, { once: true });
+      });
+    }
+
+    function decodeCroppedRle(rle) {
+      if (!rle || !rle.bbox || !Array.isArray(rle.counts)) return null;
+      const width = Number(rle.width) || 0;
+      const height = Number(rle.height) || 0;
+      const [x0, y0, bw, bh] = rle.bbox.map((v) => Number(v) || 0);
+      if (width <= 0 || height <= 0 || bw <= 0 || bh <= 0) return null;
+
+      const mask = new Uint8Array(width * height);
+      let bit = 0;
+      let cropIndex = 0;
+      for (const rawRun of rle.counts) {
+        const run = Number(rawRun) || 0;
+        if (bit) {
+          for (let j = 0; j < run; j++) {
+            const p = cropIndex + j;
+            const x = x0 + (p % bw);
+            const y = y0 + Math.floor(p / bw);
+            if (x >= 0 && y >= 0 && x < width && y < height) {
+              mask[y * width + x] = 1;
+            }
+          }
+        }
+        cropIndex += run;
+        bit = bit ? 0 : 1;
+      }
+      return { mask, width, height };
+    }
+
+    function boxBlurAlpha(src, w, h, radius) {
+      const total = w * h;
+      let buf = new Float32Array(total);
+      for (let i = 0; i < total; i++) buf[i] = src[i];
+      let tmp = new Float32Array(total);
+      const r = Math.max(1, radius | 0);
+      const win = 2 * r + 1;
+      const inv = 1 / win;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          let sum = 0;
+          for (let x = -r; x <= r; x++) {
+            const cx = x < 0 ? 0 : x >= w ? w - 1 : x;
+            sum += buf[row + cx];
+          }
+          for (let x = 0; x < w; x++) {
+            tmp[row + x] = sum * inv;
+            const xs = x - r >= 0 ? x - r : 0;
+            const xe = x + r + 1 < w ? x + r + 1 : w - 1;
+            sum -= buf[row + xs];
+            sum += buf[row + xe];
+          }
+        }
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let y = -r; y <= r; y++) {
+            const cy = y < 0 ? 0 : y >= h ? h - 1 : y;
+            sum += tmp[cy * w + x];
+          }
+          for (let y = 0; y < h; y++) {
+            buf[y * w + x] = sum * inv;
+            const ys = y - r >= 0 ? y - r : 0;
+            const ye = y + r + 1 < h ? y + r + 1 : h - 1;
+            sum -= tmp[ys * w + x];
+            sum += tmp[ye * w + x];
+          }
+        }
+      }
+      return buf;
+    }
+
+    function buildFeatheredAlpha(maskFlat, w, h, featherPx) {
+      const r = Math.max(1, Math.round(featherPx));
+      try {
+        const maskCanvas = document.createElement("canvas");
+        maskCanvas.width = w;
+        maskCanvas.height = h;
+        const mctx = maskCanvas.getContext("2d");
+        if (!mctx) throw new Error("no 2d context");
+        const maskImage = mctx.createImageData(w, h);
+        const md = maskImage.data;
+        for (let i = 0, p = 0; i < maskFlat.length; i++, p += 4) {
+          if (maskFlat[i]) {
+            md[p] = 255;
+            md[p + 1] = 255;
+            md[p + 2] = 255;
+            md[p + 3] = 255;
+          } else {
+            md[p + 3] = 0;
+          }
+        }
+        mctx.putImageData(maskImage, 0, 0);
+
+        const featherCanvas = document.createElement("canvas");
+        featherCanvas.width = w;
+        featherCanvas.height = h;
+        const fctx = featherCanvas.getContext("2d");
+        if (!fctx) throw new Error("no 2d context");
+        if (typeof fctx.filter !== "string") throw new Error("filter not supported");
+        fctx.filter = `blur(${r}px)`;
+        fctx.drawImage(maskCanvas, 0, 0);
+        fctx.filter = "none";
+        return fctx.getImageData(0, 0, w, h).data;
+      } catch (_) {
+        const blurred = boxBlurAlpha(maskFlat, w, h, r);
+        const out = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0, p = 0; i < blurred.length; i++, p += 4) {
+          const a = Math.max(0, Math.min(255, Math.round(blurred[i] * 255)));
+          out[p + 3] = a;
+        }
+        return out;
+      }
+    }
+
+    async function renderSelectedMaskLocally(name, rle) {
+      if (!rle) {
+        releaseCurrentOverlay();
+        $("result-img").src = state.origByName[name];
+        return;
+      }
+
+      const decoded = decodeCroppedRle(rle);
+      if (!decoded) {
+        releaseCurrentOverlay();
+        $("result-img").src = state.origByName[name];
+        return;
+      }
+
+      const source = $("orig-img");
+      await waitForImageReady(source);
+      if (!source.naturalWidth) return;
+
+      const w = decoded.width;
+      const h = decoded.height;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.drawImage(source, 0, 0, w, h);
+      const frame = ctx.getImageData(0, 0, w, h);
+      const pixels = frame.data;
+      const original = new Uint8ClampedArray(pixels);
+      const darken = 0.55;
+      const featherPx = Math.max(1, Math.round(Math.max(w, h) / 480));
+      const featheredAlpha = buildFeatheredAlpha(decoded.mask, w, h, featherPx);
+
+      for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+        const a = featheredAlpha[p + 3] / 255;
+        if (a >= 0.998) {
+          pixels[p] = original[p];
+          pixels[p + 1] = original[p + 1];
+          pixels[p + 2] = original[p + 2];
+          pixels[p + 3] = 255;
+          continue;
+        }
+        const luma = 0.2989 * original[p] + 0.5870 * original[p + 1] + 0.1140 * original[p + 2];
+        const bgVal = luma * (1 - darken);
+        pixels[p] = a * original[p] + (1 - a) * bgVal;
+        pixels[p + 1] = a * original[p + 1] + (1 - a) * bgVal;
+        pixels[p + 2] = a * original[p + 2] + (1 - a) * bgVal;
+        pixels[p + 3] = 255;
+      }
+
+      ctx.putImageData(frame, 0, 0);
+      const blob = await canvasToBlob(canvas, "image/png");
+      const url = URL.createObjectURL(blob);
+      releaseCurrentOverlay();
+      state.currentOverlayUrl = url;
+      state.currentOverlayIsObjectUrl = true;
+      $("result-img").src = url;
+    }
+
+    function setClickMode(mode) {
+      state.clickMode = mode === "negative" ? "negative" : "positive";
+      $("mode-positive-btn").classList.toggle("active", state.clickMode === "positive");
+      $("mode-negative-btn").classList.toggle("active", state.clickMode === "negative");
+      updateMarker();
+      if (state.clickMode === "negative") {
+        setInfo(t("negativeModeTip"));
+      } else if (state.current) {
+        setInfo(t("currentImageContinue", { name: state.current }));
+      } else {
+        setInfo(t("pickImageFirst"));
+      }
+    }
+
+    async function clickApiWithRetry(name, clickPos, mode) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await api("/api/click", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              x: clickPos.x,
+              y: clickPos.y,
+              mode,
+            }),
+          });
+        } catch (e) {
+          if (e.status === 425 && attempt === 0) {
+            updateFlow({ prepare: true, ready: false });
+            const ready = await waitUntilPrepared(name, 12000, (elapsed, timeoutMs) =>
+              prepareProgressTick(elapsed, timeoutMs, t("clickQueuedPreparingPrefix"))
+            );
+            if (ready) continue;
+          }
+          throw e;
+        }
+      }
+      throw new Error(t("clickRequestFail"));
+    }
+
+    async function processClick(clickPos) {
+      if (!state.current) return;
+      const currentName = state.current;
+      state.pendingClick = true;
+      setBusy(true);
+      updateFlow({ process: true });
+      try {
+        if (!state.prepared.has(currentName)) {
+          updateFlow({ prepare: true, ready: false });
+          setInfo(t("firstClickPreparing"));
+          const ready = await waitUntilPrepared(currentName, 18000, (elapsed, timeoutMs) =>
+            prepareProgressTick(elapsed, timeoutMs)
+          );
+          if (!ready) {
+            throw new Error(t("stillPreparingRetry"));
+          }
+          updateFlow({ prepare: false, ready: true });
+          showProgress(100, t("prepareDoneStartClick"));
+          await sleep(160);
+          hideProgress();
+        }
+
+        const data = await clickApiWithRetry(currentName, clickPos, state.clickMode);
+        if (state.current !== currentName) return;
+
+        await renderSelectedMaskLocally(currentName, data.selected_mask_rle);
+
+        updateFlow({ ready: true });
+        setInfo(t("selectedCountInfo", { count: data.selected_count }));
+        if (!data.accepted && data.action === "none") {
+          log(t("clickNotStable", { x: clickPos.x, y: clickPos.y }), "err");
+        } else if (data.action === "added") {
+          log(t("addedOk", { count: data.selected_count }), "ok");
+        } else if (data.action === "removed") {
+          log(t("removedOk", { count: data.selected_count }), "ok");
+        } else if (data.action === "erased") {
+          log(t("erasedOk", { count: data.selected_count }), "ok");
+        } else if (state.clickMode === "negative") {
+          log(t("negativeMiss"), "err");
+        } else {
+          log(t("selectedCountInfo", { count: data.selected_count }));
+        }
+      } catch (e) {
+        log(t("clickFailed", { error: e.message }), "err");
+      } finally {
+        state.pendingClick = false;
+        updateFlow({ process: false });
+        setBusy(false);
+      }
+    }
+
+    async function enqueueClick(clickPos) {
+      state.lastClick = clickPos;
+      updateMarker();
+      state.queuedClick = clickPos;
+      if (state.pendingClick) {
+        setInfo(t("clickQueued"));
+        return;
+      }
+      while (state.queuedClick) {
+        const next = state.queuedClick;
+        state.queuedClick = null;
+        await processClick(next);
+      }
+    }
+
+    async function onCanvasClick(ev) {
+      if (!state.current) {
+        log(t("uploadFirstErr"), "err");
+        return;
+      }
+      const coords = imgCoordsFromEvent(ev.currentTarget, ev);
+      if (!coords) return;
+      await enqueueClick(coords);
+    }
+
+    async function uploadAndPrepare(file) {
+      if (!file) return;
+      showPreview(file);
+      updateFlow({ upload: true, prepare: false, ready: false });
+      setInfo(t("imageSelectedUploading"));
+      showProgress(2, t("uploadingPercent", { pct: 0 }));
+      log(t("startUploadLog", { name: file.name }));
+      try {
+        let uploadFile = file;
+        const shouldShowCompressionProgress = file.size > CLIENT_MAX_UPLOAD_BYTES;
+        if (shouldShowCompressionProgress) {
+          setInfo(t("largeImageCompressing"));
+          showProgress(4, t("largeImageCompressingProgress"));
+          log(
+            t("imageOver500Log", { size: (file.size / 1024).toFixed(1) })
+          );
+        }
+        const compressed = await compressImageIfNeeded(file);
+        uploadFile = compressed.file;
+        if (compressed.compressed) {
+          log(
+            t("compressDoneLog", {
+              from: (compressed.originalSize / 1024).toFixed(1),
+              to: (compressed.finalSize / 1024).toFixed(1),
+            }),
+            "ok"
+          );
+          showPreview(uploadFile);
+        }
+        const t0 = performance.now();
+        const data = await uploadWithProgress(uploadFile);
+        const dt = ((performance.now() - t0) / 1000).toFixed(1);
+        useImage(data.name);
+
+        if (data.prepared) {
+          state.prepared.add(data.name);
+          state.preparing.delete(data.name);
+          updateFlow({ upload: false, prepare: false, ready: true });
+          setInfo(t("uploadPrepareDoneInfo", { width: data.width, height: data.height }));
+          showProgress(100, t("uploadPrepareDone"));
+          setTimeout(hideProgress, 420);
+          log(t("uploadPreparedLog", { sec: dt, name: data.name }), "ok");
+        } else {
+          state.prepared.delete(data.name);
+          state.preparing.add(data.name);
+          updateFlow({ upload: false, prepare: true, ready: false });
+          setInfo(t("uploadPrepareInProgressInfo", { width: data.width, height: data.height }));
+          showProgress(75, t("uploadDonePreparing"));
+          log(t("uploadPreparingLog", { sec: dt, name: data.name }), "ok");
+          if (data.prepare_error) {
+            updateFlow({ prepare: false });
+            log(t("prepareErrorLog", { error: data.prepare_error }), "err");
+          } else {
+            void monitorPrepare(data.name, data.width, data.height);
+          }
+        }
+      } catch (e) {
+        updateFlow({ upload: false, prepare: false, ready: false });
+        setInfo(t("uploadFailedInfo"));
+        hideProgress();
+        log(t("uploadFailedLog", { error: e.message }), "err");
+      } finally {
+        $("upload-input").value = "";
+      }
+    }
+
+    async function resetSelection() {
+      if (!state.current) {
+        log(t("uploadImageFirst"), "err");
+        return;
+      }
+      try {
+        await api("/api/reset_selection", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: state.current }),
+        });
+      } catch (e) {
+        log(t("resetFailed", { error: e.message }), "err");
+        return;
+      }
+      state.lastClick = null;
+      releaseCurrentOverlay();
+      $("result-img").src = state.origByName[state.current];
+      updateMarker();
+      setInfo(t("resetDoneInfo"));
+      log(t("resetDoneLog"), "ok");
+    }
+
+    function saveResult() {
+      if (!state.currentOverlayUrl || !state.current) {
+        log(t("noResultToDownload"), "err");
+        return;
+      }
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+      const base = state.current.replace(/\.[^.]+$/, "");
+      const filename = `${base}_highlight_${stamp}.png`;
+      const a = document.createElement("a");
+      a.href = state.currentOverlayUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      log(t("downloadedLog", { filename }), "ok");
+    }
+
+    const TUTORIAL_FRAME_INTERVAL_MS = 1800;
+    const TUTORIAL_FRAME_RETRY_MS = 3000;
+
+    function stopTutorialLoop() {
+      if (state.tutorialTimer) {
+        clearTimeout(state.tutorialTimer);
+        state.tutorialTimer = null;
+      }
+      const img = $("tutorial-image");
+      img.onload = null;
+      img.onerror = null;
+    }
+
+    function renderTutorialFrame() {
+      const frame = state.tutorialFrames[state.tutorialIndex];
+      if (!frame) return;
+      const img = $("tutorial-image");
+      img.style.display = "block";
+      $("tutorial-empty").style.display = "none";
+      if (img.getAttribute("src") !== frame.url) {
+        img.src = frame.url;
+      }
+    }
+
+    function scheduleNextTutorialFrame(delay) {
+      if (state.tutorialTimer) {
+        clearTimeout(state.tutorialTimer);
+      }
+      if (state.tutorialFrames.length <= 1) {
+        state.tutorialTimer = null;
+        return;
+      }
+      state.tutorialTimer = setTimeout(() => {
+        state.tutorialTimer = null;
+        state.tutorialIndex = (state.tutorialIndex + 1) % state.tutorialFrames.length;
+        const frame = state.tutorialFrames[state.tutorialIndex];
+        if (!frame) return;
+        const img = $("tutorial-image");
+        img.style.display = "block";
+        $("tutorial-empty").style.display = "none";
+        img.src = frame.url;
+      }, Math.max(0, delay));
+    }
+
+    function startTutorialLoop() {
+      stopTutorialLoop();
+      if (state.tutorialFrames.length <= 1) return;
+      const img = $("tutorial-image");
+      img.onload = () => scheduleNextTutorialFrame(TUTORIAL_FRAME_INTERVAL_MS);
+      img.onerror = () => scheduleNextTutorialFrame(TUTORIAL_FRAME_RETRY_MS);
+      if (img.complete && img.naturalWidth) {
+        scheduleNextTutorialFrame(TUTORIAL_FRAME_INTERVAL_MS);
+      }
+    }
+
+    async function loadTutorialGroups() {
+      try {
+        const payload = await api("/api/tutorial_groups");
+        const groups = (payload.groups || []).slice().sort((a, b) => {
+          const an = Number(String(a.id || "").replace(/\D+/g, "")) || 0;
+          const bn = Number(String(b.id || "").replace(/\D+/g, "")) || 0;
+          return an - bn;
+        });
+        if (!groups.length) {
+          $("tutorial-empty").textContent = t("noTutorialFound");
+          return;
+        }
+        const frames = [];
+        groups.forEach((group) => {
+          if (group.before && group.before.url) {
+            frames.push({ url: group.before.url });
+          }
+          (group.steps || []).forEach((step) => {
+            if (step && step.url) frames.push({ url: step.url });
+          });
+        });
+        state.tutorialFrames = frames;
+        state.tutorialIndex = 0;
+        renderTutorialFrame();
+        startTutorialLoop();
+        log(t("tutorialLoopReady"), "ok");
+      } catch (e) {
+        $("tutorial-empty").textContent = t("tutorialLoadFailed", { error: e.message });
+        log(t("tutorialLoadFailed", { error: e.message }), "err");
+      }
+    }
+
+    function setupDropZone() {
+      const zone = $("drop-zone");
+      const stop = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      ["dragenter", "dragover"].forEach((eventName) => {
+        zone.addEventListener(eventName, (ev) => {
+          stop(ev);
+          zone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach((eventName) => {
+        zone.addEventListener(eventName, (ev) => {
+          stop(ev);
+          zone.classList.remove("dragover");
+        });
+      });
+      zone.addEventListener("drop", (ev) => {
+        const file = ev.dataTransfer && ev.dataTransfer.files ? ev.dataTransfer.files[0] : null;
+        if (!file) return;
+        void uploadAndPrepare(file);
+      });
+    }
+
+    $("orig-wrap").addEventListener("click", onCanvasClick);
+    $("result-wrap").addEventListener("click", onCanvasClick);
+    $("upload-input").addEventListener("change", (ev) => void uploadAndPrepare(ev.target.files[0]));
+    $("mode-positive-btn").addEventListener("click", () => setClickMode("positive"));
+    $("mode-negative-btn").addEventListener("click", () => setClickMode("negative"));
+    $("reset-btn").addEventListener("click", () => void resetSelection());
+    $("save-btn").addEventListener("click", saveResult);
+    $("lang-zh-btn").addEventListener("click", () => setLanguage("zh"));
+    $("lang-en-btn").addEventListener("click", () => setLanguage("en"));
+    window.addEventListener("resize", updateMarker);
+    $("orig-img").addEventListener("load", updateMarker);
+    $("result-img").addEventListener("load", updateMarker);
+    window.addEventListener("beforeunload", () => {
+      stopTutorialLoop();
+      releaseCurrentOverlay();
+      releaseLocalPreview();
+    });
+
+    (async () => {
+      const savedLang = localStorage.getItem("rocksam_lang");
+      setLanguage(savedLang === "en" ? "en" : "zh");
+      setupDropZone();
+      updateFlow({ upload: false, prepare: false, ready: false, process: false });
+      await loadTutorialGroups();
+      setClickMode("positive");
+      log(t("homeReadyLog"), "ok");
+    })();
+  </script>
+</body>
+</html>

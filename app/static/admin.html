@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>合作方 API Key 管理</title>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --card: #1a2332;
+        --text: #e7ecf3;
+        --muted: #8b98a5;
+        --accent: #3d8bfd;
+        --danger: #f85149;
+        --ok: #3fb950;
+        --border: #30363d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+        font-weight: 600;
+        margin: 0 0 0.25rem;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1.25rem 1.35rem;
+        margin-bottom: 1.25rem;
+      }
+      label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 0.35rem;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 0.55rem 0.65rem;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: #0d1117;
+        color: var(--text);
+        font-size: 0.95rem;
+      }
+      textarea {
+        min-height: 4.5rem;
+        resize: vertical;
+      }
+      .row {
+        display: grid;
+        gap: 0.85rem;
+        margin-bottom: 0.85rem;
+      }
+      @media (min-width: 560px) {
+        .row.two {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 6px;
+        border: none;
+        padding: 0.55rem 1rem;
+        font-size: 0.9rem;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+      }
+      .btn-danger {
+        background: var(--danger);
+        color: #fff;
+        padding: 0.35rem 0.65rem;
+        font-size: 0.8rem;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-top: 0.5rem;
+      }
+      .msg {
+        font-size: 0.85rem;
+        margin-top: 0.75rem;
+        white-space: pre-wrap;
+      }
+      .msg.err {
+        color: var(--danger);
+      }
+      .msg.ok {
+        color: var(--ok);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.5rem 0.4rem;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.82rem;
+        word-break: break-all;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .banner {
+        background: #21262d;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>合作方 API Key 管理</h1>
+      <p class="sub">
+        修改后立即生效并写入 <span class="mono">data/partner_registry.json</span>，无需重新部署。
+        密钥以明文保存在该文件中，请限制服务器文件权限。
+      </p>
+
+      <div id="login-panel" class="card">
+        <h2 style="margin: 0 0 1rem; font-size: 1.05rem">登录</h2>
+        <div class="row two">
+          <div>
+            <label for="user">用户名</label>
+            <input id="user" autocomplete="username" />
+          </div>
+          <div>
+            <label for="pass">密码</label>
+            <input id="pass" type="password" autocomplete="current-password" />
+          </div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn-primary" id="btn-login">登录</button>
+        </div>
+        <div id="login-msg" class="msg"></div>
+      </div>
+
+      <div id="app-panel" class="hidden">
+        <div class="banner" id="meta-banner"></div>
+        <div class="toolbar" style="margin-bottom: 1rem">
+          <button type="button" class="btn-ghost" id="btn-logout">退出登录</button>
+        </div>
+
+        <div class="card">
+          <h2 style="margin: 0 0 1rem; font-size: 1.05rem">新增合作方 Key</h2>
+          <div class="row two">
+            <div>
+              <label for="f-pid">partner_id（小写 slug）</label>
+              <input id="f-pid" placeholder="my-club" />
+            </div>
+            <div>
+              <label for="f-name">名称</label>
+              <input id="f-name" placeholder="climbing.example.org" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="f-note">备注（可选）</label>
+              <input id="f-note" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="f-origins">allowed_origins（可选，逗号或换行分隔）</label>
+              <textarea
+                id="f-origins"
+                placeholder="https://climbing.example.org"
+              ></textarea>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="f-key">自定义 key（可选，留空则自动生成）</label>
+              <input id="f-key" class="mono" placeholder="留空 = rsam_live_…" />
+            </div>
+          </div>
+          <div class="toolbar">
+            <button type="button" class="btn-primary" id="btn-add">添加</button>
+          </div>
+          <div id="add-msg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin: 0 0 1rem; font-size: 1.05rem">已配置</h2>
+          <div style="overflow-x: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>partner_id</th>
+                  <th>名称</th>
+                  <th>key</th>
+                  <th>origins</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <div id="list-msg" class="msg"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      async function api(path, opts = {}) {
+        const r = await fetch(path, {
+          credentials: "same-origin",
+          ...opts,
+          headers: {
+            ...(opts.headers || {}),
+          },
+        });
+        const text = await r.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (_) {
+          data = { detail: text };
+        }
+        if (!r.ok) {
+          const err = new Error(data?.detail || text || r.status);
+          err.status = r.status;
+          err.body = data;
+          throw err;
+        }
+        return data;
+      }
+
+      function show(el, text, cls) {
+        el.textContent = text;
+        el.className = "msg " + (cls || "");
+      }
+
+      async function refreshList() {
+        const msg = $("list-msg");
+        show(msg, "");
+        try {
+          const data = await api("/api/admin/partners");
+          $("meta-banner").textContent =
+            "注册表路径：" +
+            data.registry_path +
+            " · 已落盘：" +
+            (data.persisted_to_disk ? "是" : "否（仅内存/环境变量导入，保存后即落盘）");
+          const tb = $("tbody");
+          tb.innerHTML = "";
+          for (const p of data.partners || []) {
+            const tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td class='mono'>" +
+              escapeHtml(p.partner_id) +
+              "</td>" +
+              "<td>" +
+              escapeHtml(p.name) +
+              "</td>" +
+              "<td class='mono'>" +
+              escapeHtml(p.key_masked) +
+              "</td>" +
+              "<td class='mono'>" +
+              escapeHtml((p.allowed_origins || []).join(", ")) +
+              "</td>" +
+              "<td><button type='button' class='btn-danger' data-id='" +
+              escapeAttr(p.id) +
+              "'>删除</button></td>";
+            tb.appendChild(tr);
+          }
+          tb.querySelectorAll("button[data-id]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              if (!confirm("确定删除该 API Key？")) return;
+              try {
+                await api("/api/admin/partners/" + encodeURIComponent(btn.dataset.id), {
+                  method: "DELETE",
+                });
+                await refreshList();
+              } catch (e) {
+                show(msg, String(e.message || e), "err");
+              }
+            });
+          });
+        } catch (e) {
+          if (e.status === 401) {
+            showLogin();
+            return;
+          }
+          show(msg, String(e.message || e), "err");
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function escapeAttr(s) {
+        return String(s).replace(/"/g, "&quot;");
+      }
+
+      function showLogin() {
+        $("login-panel").classList.remove("hidden");
+        $("app-panel").classList.add("hidden");
+      }
+
+      function showApp() {
+        $("login-panel").classList.add("hidden");
+        $("app-panel").classList.remove("hidden");
+      }
+
+      $("btn-login").addEventListener("click", async () => {
+        const msg = $("login-msg");
+        show(msg, "");
+        try {
+          await api("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: $("user").value.trim(),
+              password: $("pass").value,
+            }),
+          });
+          showApp();
+          await refreshList();
+        } catch (e) {
+          show(msg, String(e.message || e), "err");
+        }
+      });
+
+      $("btn-logout").addEventListener("click", async () => {
+        try {
+          await api("/api/admin/logout", { method: "POST" });
+        } catch (_) {}
+        showLogin();
+      });
+
+      $("btn-add").addEventListener("click", async () => {
+        const msg = $("add-msg");
+        show(msg, "");
+        const body = {
+          partner_id: $("f-pid").value.trim(),
+          name: $("f-name").value.trim(),
+          note: $("f-note").value.trim(),
+          allowed_origins: $("f-origins").value.trim(),
+          key: $("f-key").value.trim() || null,
+        };
+        try {
+          const res = await api("/api/admin/partners", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          show(msg, "已添加。完整 key（仅此一次请妥善保存）：\n" + res.key, "ok");
+          $("f-pid").value = "";
+          $("f-name").value = "";
+          $("f-note").value = "";
+          $("f-origins").value = "";
+          $("f-key").value = "";
+          await refreshList();
+        } catch (e) {
+          show(msg, String(e.message || e), "err");
+        }
+      });
+
+      (async function init() {
+        try {
+          await api("/api/admin/partners");
+          showApp();
+          await refreshList();
+        } catch (e) {
+          showLogin();
+        }
+      })();
+    </script>
+  </body>
+</html>
